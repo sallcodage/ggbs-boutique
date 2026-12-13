@@ -1,0 +1,62 @@
+# Blueprint Render : base PostgreSQL + API Django + site React
+databases:
+  - name: ggbs-db
+    plan: free
+    databaseName: ggbs
+    user: ggbs
+
+services:
+  - type: web
+    name: ggbs-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase: { name: ggbs-db, property: connectionString }
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://ggbs-boutique.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://ggbs-boutique.onrender.com
+      - key: WHATSAPP_NUMBER
+        value: "221771162487"
+      - key: DJANGO_ADMIN_URL          # adresse secrète de l'admin Django, ex. gestion-django-x7k2/
+        sync: false
+      - key: CLOUDINARY_URL          # à coller depuis votre compte Cloudinary
+        sync: false
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+  - type: web
+    name: ggbs-boutique
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://ggbs-api.onrender.com
+      - key: VITE_WHATSAPP_NUMBER
+        value: "221771162487"
+      - key: VITE_ADMIN_PATH          # adresse secrète de l'espace admin, ex. gestion-ggbs-x7k2
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
