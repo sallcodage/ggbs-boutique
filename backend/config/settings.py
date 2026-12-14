@@ -90,8 +90,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Photos : Cloudinary en production (stockage durable), disque local sinon
-CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "")
+# Photos : Cloudinary en production (stockage durable), disque local sinon.
+# Nettoie les erreurs de saisie courantes (espaces, guillemets, « CLOUDINARY_URL= » collé avec la valeur).
+_raw = os.getenv("CLOUDINARY_URL", "").strip().strip('"').strip("'").strip()
+if _raw.upper().startswith("CLOUDINARY_URL="):
+    _raw = _raw.split("=", 1)[1].strip().strip('"').strip("'")
+if _raw.startswith("cloudinary://") and "@" in _raw and ":" in _raw[len("cloudinary://"):]:
+    CLOUDINARY_URL = _raw
+    os.environ["CLOUDINARY_URL"] = _raw
+else:
+    if _raw:
+        print("⚠️  CLOUDINARY_URL invalide (doit être cloudinary://API_KEY:API_SECRET@CLOUD_NAME) : "
+              "photos stockées sur le disque du serveur en attendant.")
+    CLOUDINARY_URL = ""
+    os.environ.pop("CLOUDINARY_URL", None)
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
